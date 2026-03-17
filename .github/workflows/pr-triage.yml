@@ -12,6 +12,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  members: read
 
 jobs:
   triage:
@@ -35,19 +36,11 @@ jobs:
             let isOrgMember = false;
 
             try {
-              await github.rest.orgs.get({ org: owner });
-
-              try {
-                await github.rest.orgs.checkMembershipForUser({
-                  org: owner,
-                  username: author,
-                });
-                isOrgMember = true;
-              } catch (error) {
-                if (error.status !== 404) {
-                  throw error;
-                }
-              }
+              await github.rest.orgs.getMembershipForUser({
+                org: owner,
+                username: author,
+              });
+              isOrgMember = true;
             } catch (error) {
               if (error.status !== 404) {
                 throw error;
