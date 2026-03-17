@@ -10,51 +10,21 @@ on:
       - synchronize
 
 permissions:
-  contents: read
   pull-requests: write
 
 jobs:
   triage:
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.author_association != 'MEMBER' &&
+      github.event.pull_request.author_association != 'OWNER' &&
+      github.event.pull_request.author_association != 'COLLABORATOR'
     runs-on: ubuntu-latest
     steps:
-      - name: Evaluate PR conditions
-        id: precheck
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const owner = context.repo.owner;
-            const pr = context.payload.pull_request;
-            const author = pr.user.login;
-
-            if (pr.draft) {
-              core.setOutput('pr_number', String(pr.number));
-              core.setOutput('should_comment', 'false');
-              return;
-            }
-
-            let shouldComment = false;
-
-            try {
-              await github.rest.orgs.getMembershipForUser({
-                org: owner,
-                username: author,
-              });
-            } catch (error) {
-              if (error.status === 404) {
-                shouldComment = true;
-              } else {
-                throw error;
-              }
-            }
-
-            core.setOutput('pr_number', String(pr.number));
-            core.setOutput('should_comment', String(shouldComment));
-
       - name: Add or update PR comment
-        if: steps.precheck.outputs.should_comment == 'true'
         uses: mshick/add-pr-comment@v2
         with:
-          issue: ${{ steps.precheck.outputs.pr_number }}
+          issue: ${{ github.event.pull_request.number }}
           message-id: external-contributor-triage
           message: |
             Thanks for the pull request.
